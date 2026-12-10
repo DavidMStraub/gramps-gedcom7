@@ -35,11 +35,20 @@ def test_importer_maximal70():
     # TODO attributes (lines 48-72)
 
     # events
-    assert len(family.event_ref_list) == 12
+    assert len(family.event_ref_list) == 13
     residence = db.get_event_from_handle(family.event_ref_list[0].ref)
     assert residence.get_type().value == EventType.RESIDENCE
     assert residence.get_description() == "Residence"
-    event_refs = family.event_ref_list[1:]
+    # A FACT with ages, which an attribute has no room for
+    fact_ref = family.event_ref_list[1]
+    fact = db.get_event_from_handle(fact_ref.ref)
+    assert fact.get_type().xml_str() == "Type of fact"
+    assert fact.get_description() == "Fact"
+    assert {a.get_type().xml_str() for a in fact_ref.get_attribute_list()} == {
+        "Father Age",
+        "Mother Age",
+    }
+    event_refs = family.event_ref_list[2:]
     anulment = db.get_event_from_handle(event_refs[0].ref)
     assert isinstance(anulment, Event)
     assert anulment.get_type().value == EventType.ANNULMENT
@@ -171,8 +180,8 @@ def test_importer_maximal70():
     assert isinstance(child1, Person)
     assert child1.gramps_id == "I4"
 
-    # family attributes (NCHI, FACT, REFN, UID, EXID)
-    assert len(family.attribute_list) == 8
+    # family attributes (NCHI, REFN, UID, EXID)
+    assert len(family.attribute_list) == 7
     # Check for NCHI attribute
     nchi_attrs = [
         a
@@ -181,14 +190,6 @@ def test_importer_maximal70():
     ]
     assert len(nchi_attrs) == 1
     assert nchi_attrs[0].get_value() == "2"
-    # Check for FACT attribute (custom with TYPE "Type of fact")
-    fact_attrs = [
-        a
-        for a in family.attribute_list
-        if a.get_type().value == AttributeType.CUSTOM
-        and "Type of fact" in a.get_type().xml_str()
-    ]
-    assert len(fact_attrs) == 1
     # Check for UID attributes
     uid_attrs = [a for a in family.attribute_list if a.get_type() == "UID"]
     assert len(uid_attrs) == 2

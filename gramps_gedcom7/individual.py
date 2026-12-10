@@ -20,7 +20,7 @@ from gramps.gen.lib import (
 from gramps.gen.lib.primaryobj import BasicPrimaryObject
 
 from . import util
-from .attribute import handle_attribute
+from .attribute import handle_attribute, is_event
 from .event import add_ages, handle_event
 from .citation import handle_citation
 from .settings import ImportSettings
@@ -81,6 +81,8 @@ EVENT_TYPE_MAP = {
     g7const.RELI: EventType.RELIGION,
     g7const.RESI: EventType.RESIDENCE,
     g7const.TITL: EventType.NOB_TITLE,
+    # Only a FACT with event details, its TYPE naming the event
+    g7const.FACT: (EventType.CUSTOM, "Fact"),
 }
 
 
@@ -132,7 +134,7 @@ def handle_individual(
             g7const.NMR,
             g7const.SSN,
             g7const.FACT,
-        ):
+        ) and not is_event(child):
             # Individual attributes, the others being read as events
             objects.extend(
                 handle_attribute(child, person, xref_handle_map, settings)
