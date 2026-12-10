@@ -32,6 +32,8 @@ CONFIDENCE_ENUMS = {
 # Attributes the import parks on a citation, written back where they came from.
 EVENT_ATTRIBUTE = "EVEN"
 EVENT_ROLE_ATTRIBUTE = "EVEN:ROLE"
+EVENT_PHRASE_ATTRIBUTE = "EVEN:PHRASE"
+EVENT_ROLE_PHRASE_ATTRIBUTE = "EVEN:ROLE:PHRASE"
 
 
 def _attribute(citation: Citation, name: str) -> str | None:
@@ -97,8 +99,12 @@ def _add_citation_details(
     valid_role = _is_enumeration(EVENT_ROLE_ATTRIBUTE, role, citation, context)
     if valid_type:
         event = add(structure, g7const.EVEN, event_type)
+        _add_phrase(event, _attribute(citation, EVENT_PHRASE_ATTRIBUTE))
         if valid_role:
-            add(event, g7const.ROLE, role)
+            role_structure = add(event, g7const.ROLE, role)
+            _add_phrase(
+                role_structure, _attribute(citation, EVENT_ROLE_PHRASE_ATTRIBUTE)
+            )
 
     data = add(structure, g7const.DATA)
     util.add_date(data, citation.get_date_object())
@@ -116,6 +122,11 @@ def _add_citation_details(
 
     add_notes(structure, citation, context)
     add_media_refs(structure, citation, context)
+
+
+def _add_phrase(parent: g7types.GedcomStructure, phrase: str | None) -> None:
+    if phrase:
+        add(parent, g7const.PHRASE, phrase)
 
 
 def _source_texts(citation: Citation, context: ExportContext) -> list[str]:
