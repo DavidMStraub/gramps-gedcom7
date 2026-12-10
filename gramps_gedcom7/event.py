@@ -101,8 +101,8 @@ def handle_event_association(
 # payload of the others only says that the event happened.
 DESCRIBED_BY_PAYLOAD = frozenset(
     {
-        g7const.EVEN, g7const.EDUC, g7const.OCCU, g7const.PROP,
-        g7const.RELI, g7const.RESI, g7const.TITL,
+        g7const.EVEN, g7const.EDUC, g7const.FACT, g7const.OCCU,
+        g7const.PROP, g7const.RELI, g7const.RESI, g7const.TITL,
     }
 )  # fmt: skip
 

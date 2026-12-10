@@ -11,6 +11,21 @@ from .settings import ImportSettings
 from .types import AttributeBase
 
 
+# What an attribute keeps of the structures under it.
+_KEPT = frozenset(
+    {g7const.TYPE, g7const.RESN, g7const.NOTE, g7const.SNOTE, g7const.SOUR}
+)
+
+
+def is_event(structure: g7types.GedcomStructure) -> bool:
+    """Say whether a FACT is read as an event, having a date, place or other
+    detail an attribute has no room for."""
+    return structure.tag == g7const.FACT and any(
+        child.tag not in _KEPT and not child.tag.startswith("_")
+        for child in structure.children
+    )
+
+
 def handle_attribute(
     structure: g7types.GedcomStructure,
     obj: AttributeBase,

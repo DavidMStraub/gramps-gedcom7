@@ -159,3 +159,67 @@ def test_privacy_with_nowhere_to_go_is_reported():
     process.add_objects_to_database([event], db)
     report = export_gedcom(db, io.BytesIO())
     assert any("privacy of attribute" in str(entry) for entry in report)
+
+
+FACTS = """0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @I1@ INDI
+1 FACT Lady of Example
+2 TYPE Nobility title
+2 DATE BET 1371 AND 1379
+2 PLAC Example Town
+1 FACT Example lineage
+2 TYPE Clan
+2 NOTE By tradition
+1 FAMS @F1@
+0 @F1@ FAM
+1 FACT Example Farm
+2 TYPE Tenancy
+2 DATE 1700
+0 TRLR
+"""
+
+
+@pytest.fixture(params=["imported", "reimported"])
+def facts_db(request):
+    database = import_source(io.StringIO(FACTS))
+    return database if request.param == "imported" else reimport(database)
+
+
+def custom_event(db, obj, name):
+    (event,) = [
+        e
+        for e in (db.get_event_from_handle(r.ref) for r in obj.get_event_ref_list())
+        if e.get_type().xml_str() == name
+    ]
+    return event
+
+
+def test_fact_with_a_date_and_place_is_an_event(facts_db):
+    title = custom_event(facts_db, person(facts_db), "Nobility title")
+    assert title.get_description() == "Lady of Example"
+    assert title.get_date_object().get_year() == 1371
+    assert place_title(facts_db, title) == "Example Town"
+    names = {a.get_type().xml_str() for a in person(facts_db).get_attribute_list()}
+    assert "Nobility title" not in names
+
+
+def test_fact_without_event_details_stays_an_attribute(facts_db):
+    (clan,) = person(facts_db).get_attribute_list()
+    assert (clan.get_type().xml_str(), clan.get_value()) == ("Clan", "Example lineage")
+    assert notes(facts_db, clan) == ["By tradition"]
+
+
+def test_family_fact_with_a_date_is_an_event(facts_db):
+    family = facts_db.get_family_from_gramps_id("F1")
+    tenancy = custom_event(facts_db, family, "Tenancy")
+    assert tenancy.get_description() == "Example Farm"
+    assert tenancy.get_date_object().get_year() == 1700
+    assert family.get_attribute_list() == []
+
+
+def test_fact_with_a_date_and_place_is_imported_without_report():
+    db = make_database("sqlite")
+    db.load(":memory:")
+    assert list(import_gedcom(io.StringIO(FACTS), db)) == []
