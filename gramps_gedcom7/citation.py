@@ -68,12 +68,16 @@ def handle_citation(
                 assert isinstance(child.value, str), "Expected value to be a string"
                 util.add_attribute_to_object(citation, "EVEN", child.value)
                 
-                # Check for ROLE substructure
                 for even_child in child.children:
-                    if even_child.tag == g7const.ROLE:
+                    if even_child.tag == g7const.PHRASE:
+                        _add_phrase(citation, "EVEN:PHRASE", even_child)
+                    elif even_child.tag == g7const.ROLE:
                         if even_child.value is not None:
                             assert isinstance(even_child.value, str), "Expected value to be a string"
                             util.add_attribute_to_object(citation, "EVEN:ROLE", even_child.value)
+                        for role_child in even_child.children:
+                            if role_child.tag == g7const.PHRASE:
+                                _add_phrase(citation, "EVEN:ROLE:PHRASE", role_child)
         elif child.tag == g7const.DATA:
             for data_child in child.children:
                 if data_child.tag == g7const.DATE:
@@ -87,3 +91,12 @@ def handle_citation(
                     citation.add_note(note.handle)
                     objects.append(note)
     return citation, objects
+
+
+def _add_phrase(
+    citation: Citation, name: str, structure: g7types.GedcomStructure
+) -> None:
+    """Keep a PHRASE as a citation attribute."""
+    if structure.value:
+        assert isinstance(structure.value, str), "Expected value to be a string"
+        util.add_attribute_to_object(citation, name, structure.value)
