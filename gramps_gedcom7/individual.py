@@ -168,6 +168,12 @@ def handle_individual(
             family_handle = xref_handle_map.get(child.pointer)
             if not family_handle:
                 raise ValueError(f"Family {child.pointer} not found")
+            status = g7util.get_first_child_with_tag(child, g7const.STAT)
+            if status is not None:
+                objects.append(handle_link_status(status, family_handle, person))
+            if status is not None and status.value == "DISPROVEN":
+                objects.extend(_add_link_notes(child, person, xref_handle_map))
+                continue
             person.add_parent_family_handle(family_handle)
             pedigree = g7util.get_first_child_with_tag(child, g7const.PEDI)
             if pedigree is not None:
@@ -247,6 +253,36 @@ class Pedigree:
     person_handle: str
     relation: ChildRefType
     path: str
+
+
+@dataclass
+class LinkStatus:
+    """How sure a person's link to a family is, noted once the family is built.
+
+    A disproven link is not made: the claim stays as notes instead.
+    """
+
+    family_handle: str
+    person_handle: str
+    # CHALLENGED, DISPROVEN or PROVEN
+    value: str
+    phrase: str | None
+    path: str
+
+
+def handle_link_status(
+    structure: g7types.GedcomStructure, family_handle: str, person: Person
+) -> LinkStatus:
+    """Read a FAMC's STAT and its phrase."""
+    assert isinstance(structure.value, str), "Expected STAT to be a string"
+    phrase = g7util.get_first_child_with_tag(structure, g7const.PHRASE)
+    return LinkStatus(
+        family_handle=family_handle,
+        person_handle=person.handle,
+        value=structure.value,
+        phrase=phrase.value if phrase is not None and phrase.value else None,
+        path=util.structure_path(structure),
+    )
 
 
 @dataclass
