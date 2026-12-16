@@ -280,7 +280,7 @@ def handle_link_status(
         family_handle=family_handle,
         person_handle=person.handle,
         value=structure.value,
-        phrase=phrase.value if phrase is not None and phrase.value else None,
+        phrase=phrase.value if phrase is not None and isinstance(phrase.value, str) else None,
         path=util.structure_path(structure),
     )
 
