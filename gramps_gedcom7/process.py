@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from gedcom7 import const as g7const
 from gedcom7 import types as g7types
 from gramps.gen.db import DbTxn, DbWriteBase
-from gramps.gen.lib import ChildRef, ChildRefType, Family, Person
+from gramps.gen.lib import ChildRef, ChildRefType, Family, Note, NoteType, Person
 
 from .event import Participant
 from .family import handle_family
 from .gedzip import AttachFile
 from .header import handle_header
-from .individual import Adoption, Pedigree, handle_individual
+from .individual import Adoption, LinkStatus, Pedigree, handle_individual
 from .multimedia import handle_multimedia
 from .note import handle_shared_note
 from .report import Progress, Report, collecting, note, summarize
@@ -184,6 +184,7 @@ def _build_objects(
             progress(done, 2 * len(records))
     objects = _add_participants(objects)
     objects = _set_child_relations(objects)
+    objects = _set_link_statuses(objects)
 
     researcher = None
     if head_subm_xref:
@@ -257,6 +258,49 @@ def _set_child_relations(objects: list) -> list:
             elif get() == ChildRefType.ADOPTED:
                 set_(ChildRefType(ChildRefType.BIRTH))
     return [obj for obj in objects if not isinstance(obj, (Pedigree, Adoption))]
+
+
+def _set_link_statuses(objects: list) -> list:
+    """Note how sure each child's link to a family is, and drop the placeholders.
+
+    A disproven link leaves the child out of the family, with a note on both.
+    """
+    families = {obj.handle: obj for obj in objects if isinstance(obj, Family)}
+    people = {obj.handle: obj for obj in objects if isinstance(obj, Person)}
+    notes = []
+
+    def add_note(obj, note_type: int, text: str) -> None:
+        new_note = Note(text)
+        new_note.type = NoteType(note_type)
+        new_note.handle = make_handle()
+        obj.add_note(new_note.handle)
+        notes.append(new_note)
+
+    for status in objects:
+        if not isinstance(status, LinkStatus):
+            continue
+        family = families.get(status.family_handle)
+        person = people[status.person_handle]
+        if family is None:
+            note(status.path, "does not point at a family")
+            continue
+        text = f"FAMC STAT: {status.value}"
+        phrase = f"\n{status.phrase}" if status.phrase else ""
+        refs = [r for r in family.get_child_ref_list() if r.ref == person.handle]
+        if status.value != "DISPROVEN":
+            if not refs:
+                note(status.path, "the family does not list the individual as a child")
+            for ref in refs:
+                add_note(ref, NoteType.CHILDREF, text + phrase)
+            continue
+        if status.family_handle in person.get_parent_family_handle_list():
+            note(status.path, "contradicts another link to the family, so was left out")
+            continue
+        for ref in refs:
+            family.remove_child_ref(ref)
+        add_note(person, NoteType.PERSON, f"{text}\nFamily: {family.gramps_id}{phrase}")
+        add_note(family, NoteType.FAMILY, f"{text}\nChild: {person.gramps_id}{phrase}")
+    return [obj for obj in objects if not isinstance(obj, LinkStatus)] + notes
 
 
 def handle_structure(
