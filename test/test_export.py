@@ -428,6 +428,33 @@ def test_progress_counts_every_record():
     assert calls == [(1, 3), (2, 3), (3, 3)]
 
 
+@pytest.mark.parametrize(
+    "kind", ["Register: local", "IDNO:Passport", "FACT:IDNO:Passport", "IDNO"]
+)
+def test_typed_idno_is_distinct_from_a_fact_with_the_same_type(kind):
+    source = f"""0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @I1@ INDI
+1 IDNO 001-234
+2 TYPE {kind}
+2 NOTE From the original card
+1 FACT Enrolled
+2 TYPE {kind}
+0 TRLR
+""".encode()
+    records = db_to_structures(db_from_file(io.BytesIO(source)))
+    assert gedcom7.validate(records) == []
+    (individual,) = records_by_tag(records, g7const.INDI)
+    (identifier,) = find_all(individual, g7const.IDNO)
+    assert identifier.text == "001-234"
+    assert find(identifier, g7const.TYPE).text == kind
+    assert find(identifier, g7const.NOTE).text == "From the original card"
+    (fact,) = find_all(individual, g7const.FACT)
+    assert fact.text == "Enrolled"
+    assert find(fact, g7const.TYPE).text == kind
+
+
 def test_identifiers_keep_their_type():
     person = make_person()
     attribute = Attribute()

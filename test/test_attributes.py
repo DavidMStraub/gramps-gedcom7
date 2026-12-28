@@ -104,8 +104,8 @@ def test_custom_attributes():
 def test_attribute_with_type():
     """Test that attributes with TYPE substructure are handled correctly.
     
-    For FACT and IDNO, TYPE defines the attribute type.
-    For others, TYPE provides additional context but we keep the standard type.
+    For IDNO, the custom type keeps both the tag and its TYPE.
+    For CAST, TYPE provides additional context but we keep the standard type.
     """
     gedcom_file = "test/data/maximal70.ged"
     db: DbWriteBase = make_database("sqlite")
@@ -117,11 +117,11 @@ def test_attribute_with_type():
     person = people[0]
     attributes = person.get_attribute_list()
     
-    # IDNO with TYPE should be a custom attribute with the TYPE value as the name
+    # IDNO keeps its tag so it can be distinguished from a FACT.
     idno_attrs = [
         attr for attr in attributes
         if attr.get_type().value == AttributeType.CUSTOM
-        and "ID number type" in attr.get_type().xml_str()
+        and attr.get_type().xml_str() == "IDNO:ID number type"
     ]
     assert len(idno_attrs) > 0
     assert idno_attrs[0].get_value() == "ID number"

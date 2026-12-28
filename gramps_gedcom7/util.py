@@ -480,15 +480,19 @@ def handle_attribute_structure(
     attr_type = GEDCOM_ATTRIBUTE_MAP[structure.tag]
     value = structure.value or ""
     
-    # Handle TYPE substructure: for FACT and IDNO, when TYPE is present, it defines the attribute type;
-    # for other tags, TYPE provides additional context but we keep the standard type.
-    # Note: The code does not enforce the presence of TYPE for FACT and IDNO, but uses it if available.
     type_structure = g7util.get_first_child_with_tag(structure, g7const.TYPE)
-    if type_structure and type_structure.value and structure.tag in (g7const.FACT, g7const.IDNO):
-        # For FACT and IDNO, use TYPE value as the custom attribute name
-        type_value = type_structure.value
-        attr_type = (AttributeType.CUSTOM, str(type_value))
-    
+    if type_structure and type_structure.value:
+        if structure.tag == g7const.FACT:
+            name = str(type_structure.value)
+            # Quote a literal IDNO prefix, and the quoting prefix itself.
+            if name.startswith(("IDNO:", "FACT:")):
+                name = f"FACT:{name}"
+            attr_type = (AttributeType.CUSTOM, name)
+        elif structure.tag == g7const.IDNO:
+            # Keep the tag as for EXID and REFN, so a FACT with the same
+            # TYPE stays a separate kind of attribute.
+            attr_type = (AttributeType.CUSTOM, f"IDNO:{type_structure.value}")
+
     return add_attribute_to_object(obj, attr_type, str(value))
 
 
