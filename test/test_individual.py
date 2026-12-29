@@ -382,6 +382,27 @@ def test_event_references():
         event = db.get_event_from_handle(event_handle)
         assert isinstance(event, Event)
         assert event.get_type() == event_type
+        assert person.get_birth_ref() == (event_ref if tag == g7const.BIRT else None)
+        assert person.get_death_ref() == (event_ref if tag == g7const.DEAT else None)
+
+
+def test_first_birth_and_death_are_preferred():
+    tags = [g7const.BAPM, g7const.DEAT, g7const.BIRT, g7const.DEAT, g7const.BIRT]
+    individual = get_individual(
+        [g7types.GedcomStructure(tag=tag, pointer="", text="", xref="") for tag in tags]
+    )
+    db = import_to_memory([individual])
+    person = db.get_person_from_gramps_id(GRAMPS_ID)
+    refs = person.get_event_ref_list()
+    assert [db.get_event_from_handle(ref.ref).get_type().value for ref in refs] == [
+        EventType.BAPTISM,
+        EventType.DEATH,
+        EventType.BIRTH,
+        EventType.DEATH,
+        EventType.BIRTH,
+    ]
+    assert person.get_death_ref() == refs[1]
+    assert person.get_birth_ref() == refs[2]
 
 
 def test_parent_family_references():

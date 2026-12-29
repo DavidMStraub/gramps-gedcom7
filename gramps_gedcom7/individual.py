@@ -223,7 +223,14 @@ def handle_individual(
             event_ref = EventRef()
             event_ref.ref = event.handle
             add_ages(child, event_ref, in_family=False)
-            person.add_event_ref(event_ref)
+            # GEDCOM lists the preferred event first. Gramps' setters also
+            # append the reference, so add only the alternatives separately.
+            if child.tag == g7const.BIRT and person.get_birth_ref() is None:
+                person.set_birth_ref(event_ref)
+            elif child.tag == g7const.DEAT and person.get_death_ref() is None:
+                person.set_death_ref(event_ref)
+            else:
+                person.add_event_ref(event_ref)
             objects.append(event)
             if child.tag == g7const.ADOP:
                 adoption = handle_adoptive_family(
