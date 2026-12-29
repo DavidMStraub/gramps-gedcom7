@@ -340,6 +340,10 @@ def _attribute_structure(
         # The import spells an identifier's type into the attribute's name,
         # after a colon, and leaves the value alone.
         base, _, identifier_type = name.partition(":")
+        if base == g7const.FACT and identifier_type.startswith(("IDNO:", "FACT:")):
+            return g7const.FACT, value, identifier_type
+        if base == g7const.IDNO and identifier_type:
+            return base, value, identifier_type
         if base in (g7const.EXID, g7const.REFN):
             return base, value, identifier_type or None
         # Anything else came from a structure this does not recognize, or from

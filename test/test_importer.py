@@ -563,13 +563,13 @@ def test_importer_maximal70():
         if a.get_type().value == AttributeType.NUM_CHILD
     ]
     assert len(nchi_attrs) == 1
-    # Custom attributes: NMR, and IDNO and FACT named by their TYPE
+    # IDNO keeps its tag, while FACT is named by its TYPE alone.
     custom_names = {
         a.get_type().string
         for a in person.attribute_list
         if a.get_type().value == AttributeType.CUSTOM
     }
-    assert {"Number of Marriages", "ID number type", "fact type"} <= custom_names
+    assert {"Number of Marriages", "IDNO:ID number type", "fact type"} <= custom_names
     assert not custom_names & {"Education", "Property", "Religion", "Residence"}
 
     # person notes
